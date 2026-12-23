@@ -1,0 +1,5 @@
+{
+  "extends": "@atrio/config/tsconfig",
+  "compilerOptions": { "lib": ["es2024", "dom"], "types": ["node"] },
+  "include": ["*.ts"]
+}

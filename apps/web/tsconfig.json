@@ -1,0 +1,5 @@
+{
+  "extends": "@atrio/config/tsconfig",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "jsx": "react-jsx", "types": ["vite/client", "node"] },
+  "include": ["src", "test", "vite.config.ts"]
+}

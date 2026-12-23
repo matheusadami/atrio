@@ -1,0 +1,12 @@
+{
+  "extends": "@atrio/config/tsconfig",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src",
+    "test"
+  ]
+}

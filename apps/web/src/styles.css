@@ -1,0 +1,274 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant data-open (&:where([data-state='open'], [data-open]:not([data-open='false'])));
+@custom-variant data-closed (&:where([data-state='closed'], [data-closed]:not([data-closed='false'])));
+@custom-variant data-checked (&:where([data-state='checked'], [data-checked]:not([data-checked='false'])));
+@custom-variant data-selected (&:where([data-selected='true']));
+@custom-variant data-disabled (&:where([data-disabled='true'], [data-disabled]:not([data-disabled='false'])));
+@custom-variant data-active (&:where([data-state='active'], [data-active]:not([data-active='false'])));
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.975 0.006 285);
+  --foreground: oklch(0.22 0.045 285);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.5 0.22 285);
+  --primary-foreground: oklch(0.99 0.005 285);
+  --secondary: oklch(0.945 0.014 285);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.945 0.012 285);
+  --muted-foreground: oklch(0.49 0.035 285);
+  --accent: oklch(0.945 0.022 285);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.55 0.22 20);
+  --border: oklch(0.9 0.015 285);
+  --input: oklch(0.87 0.018 285);
+  --ring: oklch(0.55 0.2 285);
+  --iris: oklch(0.55 0.22 285);
+  --tangerine: oklch(0.7 0.18 48);
+  --tangerine-ink: oklch(0.52 0.15 45);
+  --live: oklch(0.52 0.14 160);
+  --berry: oklch(0.56 0.2 355);
+  --sea: oklch(0.55 0.13 230);
+  --glow: oklch(0.86 0.09 290 / 0.7);
+  --glow-2: oklch(0.9 0.09 60 / 0.6);
+  --radius: 0.875rem;
+  --lift: 0 1px 2px oklch(0.3 0.08 285 / 0.06), 0 8px 24px -12px oklch(0.3 0.12 285 / 0.18);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.19 0.035 285);
+  --foreground: oklch(0.95 0.012 285);
+  --card: oklch(0.235 0.042 285);
+  --popover: oklch(0.255 0.045 285);
+  --primary: oklch(0.75 0.14 290);
+  --primary-foreground: oklch(0.18 0.05 285);
+  --secondary: oklch(0.29 0.045 285);
+  --muted: oklch(0.28 0.042 285);
+  --muted-foreground: oklch(0.74 0.035 285);
+  --accent: oklch(0.31 0.055 285);
+  --destructive: oklch(0.7 0.18 20);
+  --border: oklch(0.33 0.045 285);
+  --input: oklch(0.38 0.05 285);
+  --ring: oklch(0.72 0.15 290);
+  --iris: oklch(0.7 0.17 290);
+  --tangerine: oklch(0.79 0.15 58);
+  --tangerine-ink: oklch(0.82 0.13 60);
+  --live: oklch(0.79 0.15 162);
+  --berry: oklch(0.75 0.15 355);
+  --sea: oklch(0.76 0.11 230);
+  --glow: oklch(0.45 0.17 290 / 0.55);
+  --glow-2: oklch(0.45 0.11 50 / 0.35);
+  --lift: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -14px oklch(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', sans-serif;
+  --font-heading: var(--font-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-iris: var(--iris);
+  --color-tangerine: var(--tangerine);
+  --color-tangerine-ink: var(--tangerine-ink);
+  --color-live: var(--live);
+  --shadow-lift: var(--lift);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.7);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.3);
+  --radius-2xl: calc(var(--radius) * 1.7);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  body {
+    @apply bg-background font-sans text-sm text-foreground;
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  label {
+    cursor: pointer;
+  }
+}
+
+/* A claraboia: luz que desce do alto e se move devagar. */
+.skylight {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 620px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  mask-image: linear-gradient(black 45%, transparent);
+}
+.skylight i {
+  position: absolute;
+  top: -260px;
+  width: 62vw;
+  height: 520px;
+  border-radius: 50%;
+  filter: blur(70px);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.skylight i:first-child {
+  left: -8vw;
+  background: var(--glow);
+}
+.skylight i:last-child {
+  right: -10vw;
+  background: var(--glow-2);
+  animation-delay: -9s;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(9vw, 60px, 0) scale(1.12);
+  }
+}
+
+.eq i {
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--live);
+  transform-origin: bottom;
+  animation: eq 1s ease-in-out infinite alternate;
+}
+.eq i:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.eq i:nth-child(3) {
+  animation-delay: -0.3s;
+}
+.eq i:nth-child(4) {
+  animation-delay: -0.8s;
+}
+@keyframes eq {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.prose-chat > * + * {
+  margin-top: 0.5rem;
+}
+.prose-chat ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-chat ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3 {
+  font-weight: 600;
+}
+.prose-chat a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-chat code {
+  font-size: 0.75rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklch, currentColor 10%, transparent);
+  padding: 0 0.25rem;
+}
+.prose-chat pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: color-mix(in oklch, currentColor 8%, transparent);
+  padding: 0.5rem 0.625rem;
+}
+.prose-chat pre code {
+  background: none;
+  padding: 0;
+}
+.prose-chat table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.prose-chat th,
+.prose-chat td {
+  border: 1px solid var(--border);
+  padding: 0.125rem 0.5rem;
+  text-align: left;
+}
+.from-claude .hljs-keyword,
+.from-claude .hljs-built_in,
+.from-claude .hljs-title {
+  color: var(--primary);
+}
+.from-claude .hljs-string,
+.from-claude .hljs-attr {
+  color: var(--live);
+}
+.from-claude .hljs-number,
+.from-claude .hljs-literal {
+  color: var(--tangerine-ink);
+}
+.hljs-comment {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

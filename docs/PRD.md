@@ -1,0 +1,287 @@
+# Atrio: Phase 1 PRD
+
+- **Status:** approved on 2026-12-22, including the changes to RF5 and RF7 that came from the initial validations
+- **Date:** 2026-12-22
+- **Project folder:** `~/Developer/Personal/Projects/atrio` (created only after approval)
+
+Items marked **[proposal]** are choices made by the PRD author, not yet discussed. The rest were requested or approved in conversation.
+
+## 1. Vision
+
+Atrio is a local web app that brings together, on a single screen, the Claude Code sessions of every account used on this machine. In it you can see how much each session cost and lasted, generate a summary, rename and delete.
+
+**Problem.** Each account keeps its sessions in a separate folder. No screen brings everything together, and title, tokens, cost and branch are buried in files that are hard to read.
+
+**User.** The owner of the machine, for personal use. *(Reading presented in conversation and not corrected.)*
+
+## 2. Goals
+
+1. List every terminal session on disk, from every account.
+2. Show title, summary, time, tokens, cost in dollars, model, branch and project for each one.
+3. Rename sessions, with the new name also applying in Claude Code.
+4. Permanently delete sessions.
+5. Find sessions by filters and by terms used in the conversation.
+6. Read the full conversation and easily resume it in the terminal.
+7. Serve as the base for Phase 2 without being rewritten.
+
+### Out of scope
+
+- Creating sessions or interacting with them (Phase 2).
+- Listing, renaming or deleting cloud sessions inside the app. There is only a shortcut to claude.ai.
+- Changing Claude Code's retention period or keeping a history of sessions it has already deleted.
+- Continuing the conversation inside the app (Phase 2). In Phase 1 it is read-only.
+- Multiple users, remote access, publishing or a desktop app.
+
+### What would make the project a failure
+
+- Deleting something that was not asked for, or saying it was deleted when something is left.
+- Mixing accounts: content of one account being processed by another.
+- Showing an estimated cost as if it were the recorded one.
+- Reading, storing or transmitting Claude login tokens.
+
+## 3. Decisions and alternatives
+
+| Topic | Chosen | Discarded alternatives |
+|---|---|---|
+| App form | **Local web app**: TypeScript server + React in the browser. Simplest to maintain and serves Phase 2. Downside: it lives in a tab and depends on the server running. | **Electron**: own icon and window, but requires packaging and updates from the start. **Tauri**: requires Rust. |
+| Cloud | **Shortcut to claude.ai**. Stable and follows Anthropic's rules. Downside: not everything is listed in one place. | **Chrome extension**: fragile. **Internal API with token**: undocumented and against the rules. |
+| Summary | **On demand**, via the "Gerar resumo" button. | **Automatic**: spends quota needlessly. **No AI**: does not tell what was done. |
+| Retention | **Do not interfere**. | **Extend the period** or **keep only the record**. |
+
+> **Change from the original request.** The request was to list cloud sessions too. The documentation offers no API or command for that, and the decision was to use a shortcut. If an official API appears, it comes in as a new session source.
+
+## 4. Functional requirements
+
+### RF1. Accounts
+
+- On startup, the app reads only the default folder, `~/.claude`, shown as **Padrão**. It counts as an account when it contains `projects/`.
+- Other folders are added in the app, each with its path and a readable name. Both are required.
+- Each account appears with name, email and organization, and any name can be changed in the app.
+- An added folder can be removed from the app after confirmation. Removal only unlinks it: no file is deleted. The default folder cannot be removed.
+- From the `.claude.json` file, the app reads only email and organization.
+
+**Acceptance:** the sessions of the default folder and of every added folder appear associated with the right account.
+
+### RF2. Session list
+
+- Shows the sessions of all accounts together, from most recent activity to oldest.
+- **Each session shows:** title, account (with the name defined in RF1), the last folder used and its branch (the others as `+N`), linked PRs, model, time, tokens, cost and last activity.
+- **Sorting** by date, cost, tokens and time **[proposal]**.
+- Search and filters are in RF9.
+- A footer sums count, tokens and cost of what is filtered **[proposal]**.
+- Sessions with no reply from Claude are hidden by default. A filter shows them and allows deleting all of them at once.
+- Sessions currently open get the "Aberta" indicator.
+- The list refreshes when the tab regains focus and through a button **[proposal]**.
+
+**Acceptance:** the number shown, added to the hidden empty ones, equals the number of main sessions on disk. Subagents do not count as sessions.
+
+### RF3. Session detail
+
+| Information | Source and rule |
+|---|---|
+| Title | Name given by the user; otherwise the one generated by Claude Code; otherwise the first request; otherwise "Sem título" |
+| Summary | Generated on demand (RF4). Until then, first and last request |
+| Time | Total session time and Claude response time, shown separately |
+| Tokens | Input, output, cache read and cache write, including subagents |
+| Cost | See RF5 |
+| Model | All that were used; the most expensive one appears in the list |
+| Folders and branches | Each repository the session went through, with the current branch read from `.git`. A folder that no longer exists shows the last recorded branch |
+| Project | The folder where the session started |
+| Others | Account, ID, start, last activity, lines added and removed, Claude Code version, all linked PRs and the session it continued in |
+
+Fields without data show "—", never zero.
+
+### RF4. On-demand summary
+
+- The "Gerar resumo" button calls the installed Claude Code, **in the account that owns the session**.
+- Only the user's and Claude's texts are sent, without tool results **[proposal]**. Long conversations are shortened, preserving the beginning and the end **[proposal]**.
+- Uses the Haiku model **[proposal]**, with no tools, and does not create a new session in the list.
+- The summary is in Portuguese, in four short sections: Pedido, Feito, Decisões and Pendente. A section with no content is omitted.
+- The result is saved in `~/.atrio/`. If the session moves on afterwards, "Desatualizado" appears with the option to generate again **[proposal]**.
+- A failure shows the reason and allows retrying.
+
+**Acceptance:** generating a summary creates no new session in any account, and reopening the app shows it without a new call.
+
+### RF5. Cost
+
+- The main value is the dollar total that Claude Code itself records.
+- Claude Code records this total only at certain moments. If there are replies after the last record, the app adds the estimate of those replies to it and shows the "Estimado" badge.
+- Without that value, the app estimates from the tokens and the official price table kept in the project, with the "Estimado" badge.
+- A model without a known price shows "—" instead of a partial value.
+- The label is **"Custo equivalente em API"**, since subscription accounts do not pay per session.
+- Sums that include estimates also get the badge.
+
+### RF6. Rename
+
+- Edited directly on the title: Enter saves and Esc cancels.
+- Uses the official `renameSession` function from the Agent SDK, and the name then appears in `claude --resume`.
+- Empty names are not accepted.
+- On an open session, the action is disabled and points to the `/rename` command **[proposal]**.
+
+### RF7. Permanent delete
+
+- Available for one session or several selected ones.
+- The confirmation lists what will be deleted and warns that it cannot be undone. There is no trash.
+- **What is deleted:**
+  - the conversation and the subagents folder, with the official `deleteSession` function;
+  - the history of edited files (`file-history/<id>`);
+  - the session environment (`session-env/<id>`);
+  - the summary saved by Atrio;
+  - the background record (`jobs/<id>`), when there is one. The app does not use `claude rm`, which may also delete the worktree. Worktrees are kept.
+- **What remains, stated in the confirmation:**
+  - typed requests found in `history.jsonl`, a file shared by all sessions of the account **[proposal]**;
+  - plans saved in `plans/` **[proposal]**;
+  - an internal marker that Claude Code writes on deletion;
+  - any data already sent to Anthropic.
+- An open session cannot be deleted. The server checks this again at the moment of deletion.
+- In a batch, each session has its own result: one failure does not stop the others and is shown with its reason.
+
+**Acceptance:** after deleting, none of the items in the "What is deleted" list remains, and no other session was changed.
+
+### RF8. Cloud
+
+- A "Sessões na nuvem" shortcut opens `https://claude.ai/code` in a new tab.
+- The account shown there depends on the browser login, and the app says so.
+
+### RF9. Search and filters
+
+- **Term search** in title, summary, project, branch, ID and **conversation text** (messages from the user and from Claude).
+- Search ignores case and accents. With several words, all of them must appear in the session; inside quotes, the exact phrase applies **[proposal]**.
+- When the term is in the conversation, the result shows the excerpt with highlighting. Clicking it opens the conversation at that point **[proposal]**.
+- Tool results are left out of search, to avoid filling the list with code and log excerpts **[proposal]**.
+- **Filters [proposal]:**
+  - account, project, branch and model, with multiple selection;
+  - period: today, 7 days, 30 days or a chosen range;
+  - cost range and time range;
+  - state: open, with summary, with linked PR and empty.
+- Search and filters combine. Active ones stay visible, can be removed one by one or all at once, and are kept on page reload **[proposal]**.
+
+**Acceptance:** a term that exists only in the middle of a conversation finds the right session, and each filter narrows the list and the totals consistently.
+
+### RF10. Full conversation
+
+- The session detail takes the whole screen and has the **"Conversa"** area, with the entire conversation, read-only. It opens at the end and allows searching for a term and seeing only the user's requests.
+- Messages from the user and from Claude appear in order, with time, formatted text and highlighted code blocks.
+- Tool calls appear collapsed on one line, with name and result available on click. Subagent conversations follow the same rule **[proposal]**.
+- Internal Claude Code messages are hidden **[proposal]**.
+- Points where the conversation was compacted are marked, and the earlier content remains visible **[proposal]**.
+- The conversation is only loaded when visible, and long conversations must not freeze the screen.
+- Content is treated as untrusted text: no HTML or script in it is executed.
+
+**Acceptance:** every text message from the user and from Claude present in the file can be seen, in the right order.
+
+### RF11. Continue in the terminal
+
+- **"Copiar ID"** button in the list and in the detail.
+- **"Copiar comando"** button **[proposal]**, which copies the ready command, already with the project folder and the right account:
+
+  ```
+  cd "<project>" && CLAUDE_CONFIG_DIR="<account folder>" command claude --resume <id>
+  ```
+
+- The ready command exists because the ID alone only works with the account that owns the session. It also bypasses this machine's `claude` alias, which only prints a notice.
+- A discreet confirmation appears after copying.
+- If the project folder no longer exists, the app warns and keeps ID copying available **[proposal]**.
+
+**Acceptance:** pasting the command into a new terminal reopens the right session, in the right account.
+
+## 5. Interface
+
+The design is in `DESIGN.md`. The home screen shows the totals, the cost of the last 7 days, the open sessions, the search with filters and the list grouped by day. Clicking a session opens the detail in full screen (summary, conversation and numbers), and the browser's back button returns to the list.
+
+- Texts in Brazilian Portuguese; code in English **[proposal]**.
+- Light and dark themes, following the system **[proposal]**.
+- Full keyboard use and WCAG AA contrast **[proposal]**.
+- Expected states: loading, no account, no result, read error and session removed while on screen.
+
+## 6. Architecture
+
+### Stack
+
+- **Set in the request:** TypeScript, Turborepo, React and lodash.
+- **[proposal]** Node 24, pnpm, Vite, Hono (server), Zod (validation), TanStack Query (data), Tailwind CSS, Vitest and Playwright.
+
+### Monorepo
+
+```
+atrio/
+├── apps/
+│   ├── web/              React interface
+│   └── server/           local HTTP API
+├── packages/
+│   ├── core/             types, rules and contracts; no disk access
+│   ├── claude-code/      reading, renaming, deletion and summary
+│   └── config/           shared TypeScript and lint
+└── docs/PRD.md
+```
+
+- `web` talks only to `server`.
+- `server` uses the contracts from `core`, implemented by `claude-code`.
+- Only `claude-code` knows the file format. That format is internal and may change with each version, so the adjustment stays in a single package.
+
+### Technical rules
+
+- The SDK picks the account through an environment variable global to the process. Operations from different accounts must run in a queue or in separate processes, never at the same time in the same process.
+- A Claude reply may span several lines of the file. Tokens are counted only once per message.
+- Unknown or invalid lines are ignored without breaking the read. An unreadable session appears with a warning.
+- There is no database. The read result is cached and redone when the file changes.
+- Summaries of sessions that no longer exist are discarded on list refresh. If the account folder is inaccessible, nothing is discarded.
+
+## 7. Non-functional requirements
+
+- **Security:** the server listens only on `127.0.0.1`, validates `Host` and `Origin` and requires a key created at each startup. IDs and paths are validated before any deletion, which never leaves the account folder.
+- **Privacy:** no telemetry. Content only leaves the machine when "Gerar resumo" is clicked.
+- **Credentials:** the app does not read or store tokens. The login is always Claude Code's own.
+- **Performance [proposal]:** with 1000 sessions, the list opens within 2 seconds when there is already a cache. Search in conversation text answers within 1 second at the current volume, about 38 MB.
+- **Platform:** macOS **[proposal]**.
+
+## 8. Code standards
+
+- Clean Code and SOLID: small functions, clear names, one responsibility per module and dependence on contracts.
+- Prefer lodash (`isNil`, `isEmpty`, `isEqual`, `sumBy`, `groupBy`) over manual checks with `===` or `!== null`.
+- Handle missing data at the edge, when reading files, so that `undefined` and `null` do not spread through the code.
+- No duplication: types derived from Zod schemas and shared logic in `core`.
+- Strict TypeScript, no `any`. Lint, types and tests must pass before each delivery.
+- Comments only when they explain a reason the code does not show.
+
+## 9. Tests
+
+- **Unit:** reading, token counting, cost, title and filters, with fake files.
+- **Integration:** renaming and deleting in temporary accounts. **Tests never touch the real folders.**
+- **End to end:** list, filter, search for a conversation term, open the conversation, copy the ID, rename, generate a simulated summary and delete.
+
+## 10. What has already been verified
+
+On 2026-12-22, with Claude Code 2.1.355 and Agent SDK 0.3.356:
+
+- There are 22 local sessions in two accounts: 11 with no reply from Claude, 8 without a title and 20 with a recorded cost.
+- `listSessions`, `renameSession` and `deleteSession` respected the chosen account, in a test with two fake accounts.
+- `deleteSession` does not remove `file-history` or `session-env`, which is why RF7 deletes them separately.
+- Claude Code records in `sessions/` the process of each open session, which makes it possible to detect them.
+
+### Validated at the start of implementation
+
+1. **Cost:** the recorded total includes subagents and accumulates when the session is resumed, but lags while it is not rewritten. Changes RF5.
+2. **Summary:** with `--safe-mode`, `--tools ""` and `--no-session-persistence`, it worked in both accounts, without creating a session and without running hooks.
+3. **Background:** the `jobs/<first 8 characters of the id>` folder keeps the session's state and timeline. `claude rm` keeps the conversation and may delete the worktree. Changes RF7.
+4. **RF11 command:** resumed the session in both accounts, including from another folder. The test used `claude -p`, not the interactive terminal.
+
+## 11. Risks
+
+| Risk | Response |
+|---|---|
+| The file format changes in an update | Reading isolated in one package, tolerant to unknown lines and covered by tests |
+| The session is opened during deletion | New check on the server immediately before deleting |
+| The price table goes out of date | Recorded cost takes priority; estimates are labeled and the table is dated |
+| History disappears after 30 days | Behavior accepted in this phase |
+
+## 12. Phase 2 (do not implement now)
+
+Create sessions and interact with them through the interface, as in the terminal, with visual integrations and easier access. It will have its own PRD. Phase 1 only prepares the ground with separate contracts and a local server. No Phase 2 code is built ahead of time.
+
+## 13. Phase 1 completion criteria
+
+- All acceptance criteria from RF1 to RF11 met with real accounts. Deletions are tested only on sessions created for that purpose.
+- A single command starts the app.
+- Lint, types and tests passing.
+- Interface reviewed with the `impeccable` skill.
